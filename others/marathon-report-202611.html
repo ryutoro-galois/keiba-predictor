@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マラソン記録ノート</title>
+<style>
+  /* ===== 季節テーマ(data-season で切り替え)===== */
+  /* 秋:紅葉の暖色 → 冬空の冷色 */
+  :root, :root[data-season="autumn"] {
+    --bg-top: #f3e3cf; --bg-mid: #efe7df; --bg-bottom: #e3e9f0;
+    --surface: rgba(255,252,247,.86); --text: #2b1f17; --text-2: #6b5545; --muted: #9a8576;
+    --grid: #eadfd3; --border: #e2d2c0; --series: #b5481f; --series-fill: rgba(181,72,31,.12);
+    --accent-bg: #f8eadc; --title: #7a2e14; --shadow: 0 2px 10px rgba(122,62,20,.08);
+  }
+  /* クリスマス:もみの木の緑 × ヒイラギの赤 × 雪の白 */
+  :root[data-season="xmas"] {
+    --bg-top: #dfece3; --bg-mid: #f5f2ec; --bg-bottom: #f1e1e1;
+    --surface: rgba(255,253,250,.88); --text: #1d2a22; --text-2: #4f5f55; --muted: #85928a;
+    --grid: #e3e6df; --border: #d6ddd3; --series: #b8262f; --series-fill: rgba(184,38,47,.12);
+    --accent-bg: #ecf3ec; --title: #1d5c3a; --shadow: 0 2px 10px rgba(29,92,58,.10);
+  }
+  /* 正月:和紙の白 × 朱 × 金 */
+  :root[data-season="newyear"] {
+    --bg-top: #fbf1dc; --bg-mid: #fbf7ee; --bg-bottom: #f8e4e0;
+    --surface: rgba(255,253,248,.9); --text: #2a1a14; --text-2: #6a4f3f; --muted: #a08a76;
+    --grid: #efe3d0; --border: #e7d3b4; --series: #c8302c; --series-fill: rgba(200,48,44,.12);
+    --accent-bg: #fbefd9; --title: #8a1c1c; --shadow: 0 2px 10px rgba(160,120,40,.12);
+  }
+  /* 冬(初春):雪空の青 → 梅の淡い紅 */
+  :root[data-season="winter"] {
+    --bg-top: #dfe9f4; --bg-mid: #f2f4f8; --bg-bottom: #f5e6ee;
+    --surface: rgba(252,253,255,.88); --text: #1b2533; --text-2: #4c5a6c; --muted: #8592a3;
+    --grid: #e2e7ee; --border: #d5dde8; --series: #3a6fb3; --series-fill: rgba(58,111,179,.12);
+    --accent-bg: #e9f0f8; --title: #2c4a72; --shadow: 0 2px 10px rgba(44,74,114,.10);
+  }
+  /* ダークモード(各季節) */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]), :root:not([data-theme="light"])[data-season="autumn"] {
+      --bg-top: #2a1c16; --bg-mid: #1b1a20; --bg-bottom: #121a26;
+      --surface: rgba(28,30,38,.88); --text: #f2ebe3; --text-2: #cdbfb2; --muted: #94897f;
+      --grid: #33313a; --border: #3d3a44; --series: #e87545; --series-fill: rgba(232,117,69,.18);
+      --accent-bg: #33261f; --title: #f0a070; --shadow: 0 2px 10px rgba(0,0,0,.3);
+    }
+    :root:not([data-theme="light"])[data-season="xmas"] {
+      --bg-top: #10291c; --bg-mid: #171b19; --bg-bottom: #2a1316;
+      --surface: rgba(26,32,29,.9); --text: #eef2ec; --text-2: #bfcbc2; --muted: #889489;
+      --grid: #2e3631; --border: #38433c; --series: #e0545b; --series-fill: rgba(224,84,91,.18);
+      --accent-bg: #1f3428; --title: #8fd6a8; --shadow: 0 2px 10px rgba(0,0,0,.3);
+    }
+    :root:not([data-theme="light"])[data-season="newyear"] {
+      --bg-top: #2c1414; --bg-mid: #1a1414; --bg-bottom: #241c10;
+      --surface: rgba(34,26,24,.9); --text: #f6ede2; --text-2: #d6c3ad; --muted: #9c8a77;
+      --grid: #3a2e29; --border: #4a3a2e; --series: #e65a4f; --series-fill: rgba(230,90,79,.18);
+      --accent-bg: #3a2a1c; --title: #e8c46a; --shadow: 0 2px 10px rgba(0,0,0,.3);
+    }
+    :root:not([data-theme="light"])[data-season="winter"] {
+      --bg-top: #0f1a2a; --bg-mid: #161a22; --bg-bottom: #261a26;
+      --surface: rgba(26,31,41,.9); --text: #eaf0f7; --text-2: #bac6d6; --muted: #8592a3;
+      --grid: #2d3442; --border: #384152; --series: #6d9de0; --series-fill: rgba(109,157,224,.18);
+      --accent-bg: #1f2c40; --title: #a9c6ee; --shadow: 0 2px 10px rgba(0,0,0,.3);
+    }
+  }
+  body { transition: background-color .4s; }
+  /* 右上のテーマ切り替え */
+  header { position: relative; padding-right: 0; }
+  .season-switch { position: absolute; top: 0; right: 0; display: flex; gap: 4px; padding: 4px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow); }
+  .season-switch button { font: inherit; font-size: .8rem; border: 0; background: transparent; color: var(--text-2);
+    padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .season-switch button:hover { background: var(--accent-bg); color: var(--text); }
+  .season-switch button[aria-pressed="true"] { background: var(--series); color: #fff; font-weight: 600; }
+  @media (max-width: 720px) {
+    .season-switch { position: static; margin-bottom: 14px; width: max-content; max-width: 100%; flex-wrap: wrap; border-radius: 14px; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text); min-height: 100vh;
+    background-color: var(--bg-mid);
+    background-image: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bottom) 100%);
+    background-attachment: fixed;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif;
+    line-height: 1.6;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+  header h1 { font-size: 1.6rem; margin: 0 0 4px; color: var(--title); }
+  .stat, section { box-shadow: var(--shadow); }
+  header p { margin: 0; color: var(--text-2); font-size: .92rem; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 24px 0; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat .label { font-size: .8rem; color: var(--text-2); }
+  .stat .value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .value small { font-size: .9rem; font-weight: 500; color: var(--text-2); margin-left: 2px; }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  section h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; white-space: nowrap; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--grid); text-align: left; }
+  th { color: var(--text-2); font-weight: 600; font-size: .82rem; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr:hover { background: var(--accent-bg); }
+  .sun { color: #d4483f; } .sat { color: #2a78d6; }
+  .chart-wrap { position: relative; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .axis text { fill: var(--muted); font-size: 11px; }
+  .grid line { stroke: var(--grid); stroke-width: 1; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: .82rem;
+    box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; opacity: 0; transition: opacity .1s;
+  }
+  .tooltip b { font-variant-numeric: tabular-nums; }
+  .note { font-size: .82rem; color: var(--text-2); margin: 10px 0 0; }
+  /* フルマラソン換算 */
+  .full { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+  .full-big { font-size: 2.6rem; font-weight: 800; color: var(--title); font-variant-numeric: tabular-nums; line-height: 1; }
+  .full-big small { font-size: 1rem; font-weight: 600; color: var(--text-2); margin-left: 4px; }
+  .full-detail { flex: 1 1 260px; }
+  .full-text { font-size: .92rem; color: var(--text-2); margin-bottom: 8px; }
+  .full-text b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .bar { height: 12px; background: var(--grid); border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--series); border-radius: 6px; width: 0; transition: width .6s ease; }
+  .bar-legend { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); margin-top: 4px; }
+  .medals { margin-top: 12px; font-size: 1.4rem; letter-spacing: 2px; min-height: 0; }
+  /* カレンダーヒートマップ */
+  .streaks { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .streaks div { background: var(--accent-bg); border-radius: 10px; padding: 10px 14px; }
+  .streaks .label { font-size: .78rem; color: var(--text-2); }
+  .streaks .value { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .streaks .value small { font-size: .82rem; font-weight: 500; color: var(--text-2); margin-left: 2px; }
+  .cal-scroll { overflow-x: auto; padding-bottom: 4px; }
+  .cal { display: grid; grid-template-columns: 22px repeat(var(--weeks), var(--cell)); grid-template-rows: 18px repeat(7, var(--cell));
+         gap: 4px; --cell: 26px; width: max-content; position: relative; }
+  .cal .wd { font-size: .72rem; color: var(--muted); display: flex; align-items: center; }
+  .cal .mon { font-size: .74rem; color: var(--text-2); white-space: nowrap; align-self: end; }
+  .cal .day { border-radius: 5px; background: var(--grid); font-size: .62rem; color: var(--muted);
+              display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; cursor: default; }
+  .cal .day.future { background: transparent; border: 1px dashed var(--border); }
+  .cal .day.today { outline: 2px solid var(--title); outline-offset: 1px; }
+  .cal .day.l1 { background: color-mix(in srgb, var(--series) 30%, var(--surface)); color: var(--text); }
+  .cal .day.l2 { background: color-mix(in srgb, var(--series) 55%, var(--surface)); color: var(--text); }
+  .cal .day.l3 { background: color-mix(in srgb, var(--series) 80%, var(--surface)); color: #fff; }
+  .cal .day.l4 { background: var(--series); color: #fff; }
+  .cal-legend { display: flex; align-items: center; gap: 4px; font-size: .74rem; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
+  .cal-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+  .cal-legend .sep { margin-left: 12px; }
+  .cal-legend .lg0 { background: var(--grid); }
+  .cal-legend .lg1 { background: color-mix(in srgb, var(--series) 30%, var(--surface)); }
+  .cal-legend .lg2 { background: color-mix(in srgb, var(--series) 55%, var(--surface)); }
+  .cal-legend .lg3 { background: color-mix(in srgb, var(--series) 80%, var(--surface)); }
+  .cal-legend .lg4 { background: var(--series); }
+  footer { font-size: .8rem; color: var(--muted); }
+  footer code { background: var(--accent-bg); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="season-switch" role="group" aria-label="背景テーマ">
+      <button type="button" data-season="autumn">🍁 秋</button>
+      <button type="button" data-season="xmas">🎄 クリスマス</button>
+      <button type="button" data-season="newyear">🎍 正月</button>
+      <button type="button" data-season="winter">🌸 冬(初春)</button>
+    </div>
+    <h1 id="title">🍁 マラソン記録ノート ❄️</h1>
+    <p id="period"></p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="label">累積距離</div><div class="value" id="s-total"></div></div>
+    <div class="stat"><div class="label">ラン回数</div><div class="value" id="s-count"></div></div>
+    <div class="stat"><div class="label">1回あたり平均</div><div class="value" id="s-avg"></div></div>
+    <div class="stat"><div class="label">経過日数</div><div class="value" id="s-days"></div></div>
+  </div>
+
+  <section>
+    <h2>🏅 フルマラソン換算</h2>
+    <div class="full">
+      <div class="full-big"><span id="f-times"></span><small>回分</small></div>
+      <div class="full-detail">
+        <div class="full-text" id="f-text"></div>
+        <div class="bar"><div class="bar-fill" id="f-bar"></div></div>
+        <div class="bar-legend"><span>0 km</span><span>42.195 km</span></div>
+      </div>
+    </div>
+    <div class="medals" id="f-medals"></div>
+  </section>
+
+  <section>
+    <h2>📅 ランニングカレンダー</h2>
+    <div class="streaks">
+      <div><div class="label">走った日数</div><div class="value" id="c-days"></div></div>
+      <div><div class="label">現在の連続日数</div><div class="value" id="c-streak"></div></div>
+      <div><div class="label">最長連続日数</div><div class="value" id="c-best"></div></div>
+      <div><div class="label">1日の最長距離</div><div class="value" id="c-max"></div></div>
+    </div>
+    <div class="cal-scroll"><div class="cal" id="cal"></div></div>
+    <div class="cal-legend">
+      少 <i class="lg0"></i><i class="lg1"></i><i class="lg2"></i><i class="lg3"></i><i class="lg4"></i> 多
+      <span class="sep">(0 / 〜5 / 〜10 / 〜15 / 15 km〜)</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>📊 週ごとの距離</h2>
+    <div class="chart-wrap" id="week-wrap">
+      <svg id="week-chart" role="img" aria-label="週ごとの距離の棒グラフ"></svg>
+      <div class="tooltip" id="week-tip"></div>
+    </div>
+    <p class="note">週は日曜始まり。点線はこれまでの週の平均です。棒にマウスを乗せると内訳が出ます。</p>
+  </section>
+
+  <section>
+    <h2>記録一覧</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>日付(曜日)</th><th>午前/午後</th><th>スタート地点</th><th>ゴール地点</th>
+            <th>往復有無</th><th class="num">推定距離</th><th class="num">累積距離</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="note">推定距離 = 2地点間の直線距離 × 道路係数 1.1(道なりの補正)。往復の場合は ×2。小数第1位で丸め。</p>
+  </section>
+
+  <section>
+    <h2>累積距離の推移</h2>
+    <div class="chart-wrap" id="chart-wrap">
+      <svg id="chart" role="img" aria-label="累積距離の推移グラフ"></svg>
+      <div class="tooltip" id="tip"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ===== 季節テーマ切り替え =====
+(() => {
+  const TITLES = {
+    autumn:  "🍁 マラソン記録ノート ❄️",
+    xmas:    "🎄 マラソン記録ノート 🎁",
+    newyear: "🎍 マラソン記録ノート 🌅",
+    winter:  "❄️ マラソン記録ノート 🌸",
+  };
+  // 保存された選択がなければ、今日の日付から季節を選ぶ
+  const bySeasonOfDate = () => {
+    const d = new Date(), m = d.getMonth() + 1, day = d.getDate();
+    if (m === 12 && day <= 25) return "xmas";
+    if ((m === 12 && day >= 26) || (m === 1 && day <= 15)) return "newyear";
+    if (m >= 9 && m <= 11) return "autumn";
+    return "winter";
+  };
+  let saved = null;
+  try { saved = localStorage.getItem("marathon-season"); } catch (e) {}
+  const apply = s => {
+    if (!TITLES[s]) s = "autumn";
+    document.documentElement.dataset.season = s;
+    document.getElementById("title").textContent = TITLES[s];
+    document.querySelectorAll(".season-switch button").forEach(b => b.setAttribute("aria-pressed", b.dataset.season === s));
+  };
+  apply(saved || bySeasonOfDate());
+  document.querySelectorAll(".season-switch button").forEach(b => b.addEventListener("click", () => {
+    apply(b.dataset.season);
+    try { localStorage.setItem("marathon-season", b.dataset.season); } catch (e) {}
+  }));
+})();
+
+// ===== 地点(緯度・経度)=====
+const PLACES = {
+  "新中野": [35.69768, 139.66938],  // 東京メトロ丸ノ内線 新中野駅
+  "荻窪":   [35.70456, 139.62016],  // JR/丸ノ内線 荻窪駅
+};
+
+// ===== 記録 =====
+// { date: "YYYY-MM-DD", time: "午前"|"午後", start, goal, roundTrip: true|false }
+const RECORDS = [
+  { date: "2026-11-29", time: "午前", start: "新中野", goal: "荻窪", roundTrip: true },
+];
+
+// ===== 期間 =====
+const PERIOD_START = "2026-11-29";
+const PERIOD_END   = "2027-02-28";
+const ROAD_FACTOR  = 1.1;
+
+// ===== 計算 =====
+const WD = ["日","月","火","水","木","金","土"];
+function parseDate(s) { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); }
+function fmtDate(dt) { return `${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()}`; }
+function haversine([la1,lo1],[la2,lo2]) {
+  const R = 6371, r = Math.PI/180;
+  const dLa = (la2-la1)*r, dLo = (lo2-lo1)*r;
+  const a = Math.sin(dLa/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function estimate(rec) {
+  const a = PLACES[rec.start], b = PLACES[rec.goal];
+  if (!a || !b) return null;
+  const oneWay = haversine(a, b) * ROAD_FACTOR;
+  return Math.round(oneWay * (rec.roundTrip ? 2 : 1) * 10) / 10;
+}
+
+const rows = [...RECORDS]
+  .sort((x,y) => x.date.localeCompare(y.date) || (x.time === "午前" ? -1 : 1))
+  .reduce((acc, r) => {
+    const dist = estimate(r) ?? 0;
+    const prev = acc.length ? acc[acc.length-1].cum : 0;
+    acc.push({ ...r, dt: parseDate(r.date), dist, cum: Math.round((prev + dist)*10)/10, known: estimate(r) !== null });
+    return acc;
+  }, []);
+
+// ===== 表 =====
+const tbody = document.getElementById("rows");
+rows.forEach((r, i) => {
+  const wd = r.dt.getDay();
+  const cls = wd === 0 ? "sun" : wd === 6 ? "sat" : "";
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td>${i+1}</td>
+    <td>${fmtDate(r.dt)}(<span class="${cls}">${WD[wd]}</span>)</td>
+    <td>${r.time}</td>
+    <td>${r.start}</td>
+    <td>${r.goal}</td>
+    <td>${r.roundTrip ? "往復" : "片道"}</td>
+    <td class="num">${r.known ? r.dist.toFixed(1) + " km" : "地点未登録"}</td>
+    <td class="num">${r.cum.toFixed(1)} km</td>`;
+  tbody.appendChild(tr);
+});
+
+// ===== サマリー =====
+const pStart = parseDate(PERIOD_START), pEnd = parseDate(PERIOD_END);
+const total = rows.length ? rows[rows.length-1].cum : 0;
+const last = rows.length ? rows[rows.length-1].dt : pStart;
+document.getElementById("period").textContent =
+  `記録期間 ${fmtDate(pStart)}(${WD[pStart.getDay()]}) 〜 ${fmtDate(pEnd)}(${WD[pEnd.getDay()]})`;
+document.getElementById("s-total").innerHTML = `${total.toFixed(1)}<small>km</small>`;
+document.getElementById("s-count").innerHTML = `${rows.length}<small>回</small>`;
+document.getElementById("s-avg").innerHTML = `${(rows.length ? total/rows.length : 0).toFixed(1)}<small>km</small>`;
+document.getElementById("s-days").innerHTML = `${Math.round((last - pStart)/864e5) + 1}<small>日目</small>`;
+
+// ===== フルマラソン換算 =====
+const FULL = 42.195;
+const fullDone = Math.floor(total / FULL);
+const fullRest = total - fullDone * FULL;
+document.getElementById("f-times").textContent = (total / FULL).toFixed(2);
+document.getElementById("f-text").innerHTML =
+  (fullDone ? `フル <b>${fullDone}</b> 回ぶん完走! ` : "") +
+  `${fullDone + 1} 回目の完走まで あと <b>${(FULL - fullRest).toFixed(1)} km</b>`;
+requestAnimationFrame(() => document.getElementById("f-bar").style.width = (fullRest / FULL * 100) + "%");
+document.getElementById("f-medals").textContent = "🏅".repeat(fullDone);
+
+// ===== カレンダーヒートマップ =====
+(() => {
+  const DAY = 864e5;
+  const key = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  // 日ごとの合計距離・内訳
+  const byDay = {};
+  rows.forEach(r => {
+    const k = key(r.dt);
+    (byDay[k] ||= { km: 0, runs: [] }).km += r.dist;
+    byDay[k].runs.push(`${r.time} ${r.start}→${r.goal}(${r.roundTrip ? "往復" : "片道"})${r.dist.toFixed(1)} km`);
+  });
+  const level = km => !km ? 0 : km < 5 ? 1 : km < 10 ? 2 : km < 15 ? 3 : 4;
+
+  const now = new Date();
+  let today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (today > pEnd) today = pEnd;
+
+  const gridStart = addDays(pStart, -pStart.getDay());          // 開始週の日曜
+  const weeks = Math.floor((pEnd - gridStart) / DAY / 7) + 1;
+  const cal = document.getElementById("cal");
+  cal.style.setProperty("--weeks", weeks);
+  const add = (cls, text, col, row, title) => {
+    const e = document.createElement("div");
+    e.className = cls; e.textContent = text;
+    e.style.gridColumn = col; e.style.gridRow = row;
+    if (title) e.title = title;
+    cal.appendChild(e);
+  };
+  WD.forEach((w, i) => { if (i % 2 === 0) add("wd", w, 1, i + 2); });
+
+  // 月ラベル:週の日曜が属する月を、その月の最初の週の上に表示
+  // (最初の週は次の週と同じ月のときだけ表示し、ラベル同士が重ならないようにする)
+  let lastMonth = -1;
+  for (let w = 0; w < weeks; w++) {
+    const m = addDays(gridStart, w * 7).getMonth();
+    const nextM = addDays(gridStart, (w + 1) * 7).getMonth();
+    if (m !== lastMonth && (w > 0 || m === nextM)) add("mon", `${m + 1}月`, `${w + 2} / span 3`, 1);
+    lastMonth = m;
+  }
+  for (let w = 0; w < weeks; w++) {
+    for (let d = 0; d < 7; d++) {
+      const dt = addDays(gridStart, w * 7 + d);
+      if (dt < pStart || dt > pEnd) continue;
+      const info = byDay[key(dt)];
+      const lv = level(info?.km);
+      let cls = "day" + (lv ? ` l${lv}` : "");
+      if (dt > today) cls += " future";
+      if (+dt === +today) cls += " today";
+      const title = `${fmtDate(dt)}(${WD[dt.getDay()]})\n` +
+        (info ? `合計 ${info.km.toFixed(1)} km\n` + info.runs.join("\n") : dt > today ? "これから" : "休み");
+      add(cls, dt.getDate(), w + 2, d + 2, title);
+    }
+  }
+
+  // 連続日数
+  let best = 0, cur = 0;
+  for (let dt = new Date(pStart); dt <= today; dt = addDays(dt, 1)) {
+    cur = byDay[key(dt)] ? cur + 1 : 0;
+    best = Math.max(best, cur);
+  }
+  let streak = 0;
+  let s = byDay[key(today)] ? today : addDays(today, -1);       // 今日まだ走っていなければ昨日から数える
+  while (s >= pStart && byDay[key(s)]) { streak++; s = addDays(s, -1); }
+
+  const runDays = Object.keys(byDay).length;
+  const elapsed = Math.max(1, Math.round((today - pStart) / DAY) + 1);
+  const maxKm = Math.max(0, ...Object.values(byDay).map(v => v.km));
+  document.getElementById("c-days").innerHTML = `${runDays}<small>日 / ${elapsed}日中</small>`;
+  document.getElementById("c-streak").innerHTML = `${streak}<small>日</small>`;
+  document.getElementById("c-best").innerHTML = `${best}<small>日</small>`;
+  document.getElementById("c-max").innerHTML = `${maxKm.toFixed(1)}<small>km</small>`;
+})();
+
+// ===== 週ごとの距離 =====
+(() => {
+  const DAY = 864e5;
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const now = new Date();
+  let today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (today > pEnd) today = pEnd;
+  const gridStart = addDays(pStart, -pStart.getDay());
+  const nWeeks = Math.floor((pEnd - gridStart) / DAY / 7) + 1;
+  const weeks = Array.from({ length: nWeeks }, (_, i) => {
+    const s = addDays(gridStart, i * 7);
+    const from = s < pStart ? pStart : s, to = addDays(s, 6) > pEnd ? pEnd : addDays(s, 6);
+    return { from, to, km: 0, runs: 0, days: new Set() };
+  });
+  rows.forEach(r => {
+    const w = weeks[Math.floor((r.dt - gridStart) / DAY / 7)];
+    if (!w) return;
+    w.km += r.dist; w.runs++; w.days.add(r.dt.getDate());
+  });
+  weeks.forEach(w => w.km = Math.round(w.km * 10) / 10);
+  const started = weeks.filter(w => w.from <= today);
+  const avg = started.length ? started.reduce((a, w) => a + w.km, 0) / started.length : 0;
+
+  const svg = document.getElementById("week-chart"), tip = document.getElementById("week-tip");
+  const W = 880, H = 280, M = { t: 24, r: 20, b: 36, l: 52 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const mk = (tag, attrs, parent = svg) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const maxKm = Math.max(10, ...weeks.map(w => w.km), avg);
+  const p = 10 ** Math.floor(Math.log10(maxKm)), yMax = Math.ceil(maxKm / p * 1.15) * p;
+  const y = v => H - M.b - v / yMax * (H - M.t - M.b);
+  const band = (W - M.l - M.r) / nWeeks, bw = Math.min(36, band * 0.6);
+  const bx = i => M.l + band * i + (band - bw) / 2;
+
+  const g = mk("g", { class: "grid" }), ax = mk("g", { class: "axis" });
+  for (let i = 0; i <= 5; i++) {
+    const v = yMax / 5 * i;
+    mk("line", { x1: M.l, x2: W - M.r, y1: y(v), y2: y(v) }, g);
+    mk("text", { x: M.l - 8, y: y(v) + 4, "text-anchor": "end" }, ax).textContent = +v.toFixed(1);
+  }
+  mk("text", { x: M.l - 8, y: M.t - 10, "text-anchor": "end" }, ax).textContent = "km";
+
+  const maxIdx = weeks.reduce((b, w, i) => w.km > weeks[b].km ? i : b, 0);
+  const curIdx = started.length - 1;
+  weeks.forEach((w, i) => {
+    const future = w.from > today;
+    mk("text", { x: bx(i) + bw / 2, y: H - M.b + 20, "text-anchor": "middle" }, ax)
+      .textContent = `${w.from.getMonth() + 1}/${w.from.getDate()}`;
+    if (w.km > 0) {
+      const top = y(w.km), h = y(0) - top, r = Math.min(4, h);
+      // 上端だけ角丸の棒
+      mk("path", { d: `M${bx(i)},${y(0)}V${top + r}Q${bx(i)},${top} ${bx(i) + r},${top}H${bx(i) + bw - r}Q${bx(i) + bw},${top} ${bx(i) + bw},${top + r}V${y(0)}Z`,
+        fill: "var(--series)", opacity: i === curIdx ? 1 : 0.8 });
+      if (i === maxIdx || i === curIdx)
+        mk("text", { x: bx(i) + bw / 2, y: top - 6, "text-anchor": "middle", fill: "var(--text)", "font-size": 12, "font-weight": 600 })
+          .textContent = w.km.toFixed(1);
+    } else if (future) {
+      mk("rect", { x: bx(i), y: y(0) - 2, width: bw, height: 2, rx: 1, fill: "var(--border)" });
+    }
+  });
+  if (avg > 0) {
+    mk("line", { x1: M.l, x2: W - M.r, y1: y(avg), y2: y(avg), stroke: "var(--text-2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" });
+    mk("text", { x: W - M.r, y: y(avg) - 6, "text-anchor": "end", fill: "var(--text-2)", "font-size": 11 }).textContent = `平均 ${avg.toFixed(1)} km`;
+  }
+
+  // ホバー
+  weeks.forEach((w, i) => {
+    const hit = mk("rect", { x: M.l + band * i, y: M.t, width: band, height: H - M.t - M.b, fill: "transparent" });
+    hit.addEventListener("mousemove", () => {
+      const future = w.from > today;
+      tip.innerHTML = `${fmtDate(w.from)} 〜 ${fmtDate(w.to)}<br>` + (future ? "これから"
+        : `距離 <b>${w.km.toFixed(1)} km</b><br>${w.runs} 回 / ${w.days.size} 日`);
+      const rect = document.getElementById("week-wrap").getBoundingClientRect(), sc = rect.width / W;
+      tip.style.opacity = 1;
+      let left = (bx(i) + bw + 8) * sc;
+      if (left + tip.offsetWidth > rect.width) left = (bx(i) - 8) * sc - tip.offsetWidth;
+      tip.style.left = Math.max(0, left) + "px";
+      tip.style.top = Math.max(0, y(w.km) * sc - 30) + "px";
+    });
+    hit.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+})();
+
+// ===== グラフ =====
+const svg = document.getElementById("chart");
+const tip = document.getElementById("tip");
+const W = 880, H = 320, M = { t: 16, r: 20, b: 36, l: 52 };
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+const x = t => M.l + (t - pStart) / (pEnd - pStart) * (W - M.l - M.r);
+function niceMax(v) { if (v <= 0) return 10; const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p * 1.15) * p; }
+const yMax = niceMax(total);
+const y = v => H - M.b - v / yMax * (H - M.t - M.b);
+
+// grid + y axis
+const g = el("g", { class: "grid" }), ax = el("g", { class: "axis" });
+const yStep = yMax / 5;
+for (let v = 0; v <= yMax + 1e-9; v += yStep) {
+  el("line", { x1: M.l, x2: W - M.r, y1: y(v), y2: y(v) }, g);
+  el("text", { x: M.l - 8, y: y(v) + 4, "text-anchor": "end" }, ax).textContent = `${+v.toFixed(1)}`;
+}
+el("text", { x: M.l - 8, y: M.t - 4, "text-anchor": "end" }, ax).textContent = "km";
+// x axis: 月初と開始日
+const ticks = [pStart];
+for (let d = new Date(pStart.getFullYear(), pStart.getMonth() + 1, 1); d <= pEnd; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+  if ((d - pStart) / 864e5 >= 7 && (pEnd - d) / 864e5 >= 7) ticks.push(d);  // 端の日付と重なる月初は省く
+}
+ticks.push(pEnd);
+ticks.forEach((t, i) => {
+  const anchor = i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle";
+  el("text", { x: x(t), y: H - M.b + 20, "text-anchor": anchor }, ax).textContent = `${t.getMonth()+1}/${t.getDate()}`;
+});
+
+// 階段状の累積ライン(期間開始 0km から)
+if (rows.length) {
+  const pts = [[x(pStart), y(0)]];
+  rows.forEach(r => { pts.push([x(r.dt), pts[pts.length-1][1]]); pts.push([x(r.dt), y(r.cum)]); });
+  pts.push([x(last), y(total)]);
+  const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+  el("path", { d: d + `L${x(last)},${y(0)}Z`, fill: "var(--series-fill)", stroke: "none" });
+  el("path", { d, fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round" });
+  rows.forEach(r => el("circle", { cx: x(r.dt), cy: y(r.cum), r: 4.5, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2 }));
+  // 最新値ラベル
+  const lbl = el("text", { x: x(last) + 10, y: y(total) + 4, fill: "var(--text)", "font-size": 12, "font-weight": 600 });
+  lbl.textContent = `${total.toFixed(1)} km`;
+}
+
+// hover: 最寄りの記録を表示
+const cross = el("line", { y1: M.t, y2: H - M.b, stroke: "var(--muted)", "stroke-dasharray": "3 3", opacity: 0 });
+const hit = el("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, fill: "transparent" });
+function hide() { tip.style.opacity = 0; cross.setAttribute("opacity", 0); }
+hit.addEventListener("mousemove", e => {
+  if (!rows.length) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const sx = pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+  let best = rows[0];
+  rows.forEach(r => { if (Math.abs(x(r.dt) - sx) < Math.abs(x(best.dt) - sx)) best = r; });
+  if (Math.abs(x(best.dt) - sx) > 40) return hide();
+  cross.setAttribute("x1", x(best.dt)); cross.setAttribute("x2", x(best.dt)); cross.setAttribute("opacity", 1);
+  tip.innerHTML = `${fmtDate(best.dt)}(${WD[best.dt.getDay()]})${best.time}<br>${best.start} → ${best.goal}(${best.roundTrip ? "往復" : "片道"})<br>距離 <b>${best.dist.toFixed(1)} km</b> / 累積 <b>${best.cum.toFixed(1)} km</b>`;
+  const wrap = document.getElementById("chart-wrap").getBoundingClientRect();
+  const scale = wrap.width / W;
+  let left = x(best.dt) * scale + 12;
+  tip.style.opacity = 1;
+  if (left + tip.offsetWidth > wrap.width) left = x(best.dt) * scale - tip.offsetWidth - 12;
+  tip.style.left = Math.max(0, left) + "px";
+  tip.style.top = Math.max(0, y(best.cum) * scale - 20) + "px";
+});
+hit.addEventListener("mouseleave", hide);
+</script>
+</body>
+</html>
