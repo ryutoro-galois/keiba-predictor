@@ -46,6 +46,7 @@
     html:not([data-lang="en"]) .en { display: none !important; }
     .design-bar .container { gap: 8px; flex-wrap: wrap; }
     .lang-switch button { min-width: 44px; }
+    [data-race][hidden] { display: none !important; }
   </style>
   <style data-theme-css="modern" media="not all">
     :root {
@@ -1054,13 +1055,11 @@
         </a>
 
         <!-- [start]:レース中 -->
-        <span class="status live"><span class="dot"></span><span class="ja">毎時自動更新中</span><span class="en">Auto-updated hourly</span></span>
+        <span class="status live" data-race="live"><span class="dot"></span><span class="ja">毎時自動更新中</span><span class="en">Auto-updated hourly</span></span>
         <!-- [end]:レース中 -->
 
         <!-- [start]:レース終了後 -->
-        <!--
-        <span class="status ended"><span class="dot"></span><span class="ja">レース終了</span><span class="en">Race finished</span></span>
-        -->
+        <span class="status ended" data-race="ended" hidden><span class="dot"></span><span class="ja">レース終了</span><span class="en">Race finished</span></span>
         <!-- [end]:レース終了後 -->
       </div>
     </header>
@@ -1099,7 +1098,7 @@
       </div>
 
       <!-- [start]:レース中 -->
-      <div class="card viewer" data-tabs>
+      <div class="card viewer" data-tabs data-race="live">
         <div class="viewer-bar">
           <span class="lights"><i></i><i></i><i></i></span>
           <div class="tabs" role="tablist">
@@ -1122,8 +1121,7 @@
       <!-- [end]:レース中 -->
 
       <!-- [start]:レース終了後 -->
-      <!--
-      <div class="card viewer" data-tabs>
+      <div class="card viewer" data-tabs data-race="ended" hidden>
         <div class="viewer-bar">
           <span class="lights"><i></i><i></i><i></i></span>
           <div class="tabs" role="tablist">
@@ -1143,9 +1141,38 @@
           <div class="frame" style="--h:700px"><iframe loading="lazy" title="予測チャート" data-en-title="Prediction chart" src="https://ryutoro-galois.github.io/keiba-predictor/report/PredResult_latest_race_01.html"></iframe></div>
         </div>
       </div>
-      -->
       <!-- [end]:レース終了後 -->
     </section>
+
+    <script>
+      // レース中/レース終了後の表示切替（JST）
+      // レース中: 金 11:00〜23:59 / 土 終日 / 日 0:00〜16:00
+      (function () {
+        function isRaceTime() {
+          var jst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+          var day = jst.getUTCDay();
+          var min = jst.getUTCHours() * 60 + jst.getUTCMinutes();
+          if (day === 5) return min >= 11 * 60;
+          if (day === 6) return true;
+          if (day === 0) return min <= 16 * 60;
+          return false;
+        }
+        var current = null;
+        function update() {
+          var live = isRaceTime();
+          if (live === current) return;
+          var first = current === null;
+          current = live;
+          document.querySelectorAll('[data-race]').forEach(function (el) {
+            el.hidden = (el.dataset.race === 'live') !== live;
+          });
+          // 表示が切り替わったタブのインジケーター位置を再計算
+          if (!first) window.dispatchEvent(new Event('resize'));
+        }
+        update();
+        setInterval(update, 60 * 1000);
+      })();
+    </script>
    </div>
 
     <!-- About -->
